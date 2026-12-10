@@ -44,12 +44,19 @@ The node stats and point caps are private inside LocalExile's Breach module, so 
 1. Close LocalExile. With git and the .NET 10 SDK installed, build and install the patched module:
 
    ```powershell
-   & '.\core-patch\install-patched-breach.ps1' -LocalExile D:\Games\LocalExile\LocalExile
+   & '.\core-patch\install-core-patches.ps1' -LocalExile D:\Games\LocalExile\LocalExile
    ```
 
    It builds LocalExile's own release commit with the patch and replaces
    `Modules\Core\Content\Breach\bin\breach.dll`, keeping the original in `Modules-original-<version>\Breach\`.
-   `-Restore` puts the original back. **Run it again after every LocalExile update.**
+   `-Restore` takes the patch out again. **Run it again after every LocalExile update.**
+
+   The script is the same in each of Pyrolyzed's mods that needs a change in LocalExile
+   ([Stash Limits](https://github.com/Pyrolyzed/localexile-stash-limits),
+   [Pack Scaling](https://github.com/Pyrolyzed/localexile-pack-scaling),
+   [Experience Multiplier](https://github.com/Pyrolyzed/localexile-experience-multiplier)). It keeps the patch of every
+   mod installed with it in `<LocalExile>\core-patches\` and builds with all of them, so installing one mod's patch
+   never takes another's out; after an update one run builds everything they change.
 2. Build the client half from your own client (the .NET 10 SDK again):
 
    ```powershell
