@@ -1,0 +1,110 @@
+diff --git a/Modules/Core/Content/Breach/BreachGenesisTree.cs b/Modules/Core/Content/Breach/BreachGenesisTree.cs
+index 7ec4e6b..1fcf455 100644
+--- a/Modules/Core/Content/Breach/BreachGenesisTree.cs
++++ b/Modules/Core/Content/Breach/BreachGenesisTree.cs
+@@ -178,8 +178,21 @@ public static partial class BreachGenesisTree
+         (1, 0, 1, 0), // BrequelFruitQuests#7 (30,000 Hiveblood)
+     ];
+ 
+-    /// <summary>Maximum allocatable point cap per sub-tree (<c>[16, 7, 13, 3]</c>).</summary>
+-    public static IReadOnlyList<int> SubTreeCaps => SubTreeMaxPoints;
++    /// <summary>Maximum allocatable point cap per sub-tree (<c>[16, 7, 13, 3]</c>), as <see cref="PointsHook"/> changes it.</summary>
++    public static IReadOnlyList<int> SubTreeCaps =>
++        PointsHook is { } hook ? [.. Enumerable.Range(0, SubTreeCount).Select(sub => Math.Max(0, hook(sub, 0, SubTreeMaxPoints[sub]).Cap))] : SubTreeMaxPoints;
++
++    // ---- Mod hooks: a mod sets them when it loads and puts null back when it unloads ----
++
++    /// <summary>The stats an allocated node gives when a Wombgift grows (its <c>PassiveSkills</c> stats by default):
++    /// a mod returns other stats, or null for the node's own. The client still shows its own node text.</summary>
++    public static Func<TreeNode, IReadOnlyList<(uint StatKey, int Value)>?>? NodeStatsHook { get; set; }
++
++    /// <summary>A sub-tree's points: the sub-tree, the points its quests and gifts have earned (before the cap) and its
++    /// cap (<c>[16, 7, 13, 3]</c>). A mod returns the points earned and the cap; the earned points are clamped to it.</summary>
++    public static Func<int, int, int, (int Earned, int Cap)>? PointsHook { get; set; }
++
++    static IReadOnlyList<(uint StatKey, int Value)> StatsOf(TreeNode node) => NodeStatsHook?.Invoke(node) ?? node.Stats;
+ 
+     /// <summary>Loads all Genesis Tree tables (<c>BrequelPassiveSubTrees</c>, <c>BrequelTreeSlots</c>,
+     /// <c>BrequelFruitTypes</c>, <c>BrequelTreePassiveUnlocks</c>, <c>PassiveSkills</c>, and
+@@ -558,8 +571,12 @@ public static partial class BreachGenesisTree
+             if (leagueQuestFlags.Contains(BreachHub.LqfTreeJuicedTurnedInFirst + i))
+                 Add(points, FruitQuestPoints[i]);
+ 
++        var hook = PointsHook;
+         for (int sub = 0; sub < SubTreeCount; sub++)
+-            points[sub] = Math.Clamp(points[sub], 0, SubTreeMaxPoints[sub]);
++        {
++            var (earned, cap) = hook is null ? (points[sub], SubTreeMaxPoints[sub]) : hook(sub, points[sub], SubTreeMaxPoints[sub]);
++            points[sub] = Math.Clamp(earned, 0, Math.Max(0, cap));
++        }
+         return points;
+     }
+ 
+@@ -734,7 +751,7 @@ public static partial class BreachGenesisTree
+         foreach (ushort gid in state.Allocated)
+         {
+             if (!NodesByGraphId.TryGetValue(gid, out var node) || node.SubTree != subTree) continue;
+-            foreach (var (key, value) in node.Stats)
++            foreach (var (key, value) in StatsOf(node))
+                 stats[key] = stats.GetValueOrDefault(key) + value;
+         }
+         return stats;
+diff --git a/tests/GameServer.Gateway.Tests/GenesisTreeHooksTests.cs b/tests/GameServer.Gateway.Tests/GenesisTreeHooksTests.cs
+new file mode 100644
+index 0000000..fdc2ffa
+--- /dev/null
++++ b/tests/GameServer.Gateway.Tests/GenesisTreeHooksTests.cs
+@@ -0,0 +1,53 @@
++using GameServer.Modules.Breach;
++
++namespace GameServer.Gateway.Tests;
++
++/// <summary>BreachGenesisTree.PointsHook and NodeStatsHook: a mod changes a sub-tree's points and cap, and a node's stats,
++/// and the defaults come back when it puts null back. In the Gateway collection, as the hooks are global.</summary>
++[Collection("Gateway")]
++public sealed class GenesisTreeHooksTests
++{
++    static HashSet<int> AllQuests() =>
++    [
++        .. Enumerable.Range(0, 10).Select(i => BreachHub.LqfTurnInBodyPartFirst + i),
++        .. Enumerable.Range(0, 7).Select(i => BreachHub.LqfTreeJuicedTurnedInFirst + i),
++    ];
++
++    [Fact]
++    public void A_points_hook_raises_the_earned_points_and_caps_until_it_is_removed()
++    {
++        Assert.Equal([16, 7, 13, 3], BreachGenesisTree.EarnedPointsForFlags(AllQuests()));
++        BreachGenesisTree.PointsHook = (sub, earned, cap) => (earned * 2, cap * 2);
++        try
++        {
++            Assert.Equal([32, 14, 26, 6], BreachGenesisTree.EarnedPointsForFlags(AllQuests()));
++            Assert.Equal([32, 14, 26, 6], BreachGenesisTree.SubTreeCaps);
++            Assert.Equal([2, 0, 4, 0], BreachGenesisTree.EarnedPointsForFlags(new HashSet<int> { BreachHub.LqfTurnInBodyPartFirst + 1 }));
++        }
++        finally { BreachGenesisTree.PointsHook = null; }
++        Assert.Equal([16, 7, 13, 3], BreachGenesisTree.EarnedPointsForFlags(AllQuests()));
++        Assert.Equal([16, 7, 13, 3], BreachGenesisTree.SubTreeCaps);
++    }
++
++    [Fact]
++    public void Earned_points_above_the_hooks_cap_are_clamped()
++    {
++        BreachGenesisTree.PointsHook = (sub, earned, cap) => (earned + 100, cap + 1);
++        try { Assert.Equal([17, 8, 14, 4], BreachGenesisTree.EarnedPointsForFlags(AllQuests())); }
++        finally { BreachGenesisTree.PointsHook = null; }
++    }
++
++    [Fact]
++    public void A_node_stats_hook_replaces_an_allocated_nodes_stats()
++    {
++        var node = Enumerable.Range(0, ushort.MaxValue).Select(i => BreachGenesisTree.FindNode((ushort)i))
++            .FirstOrDefault(n => n is { Stats.Count: > 0, IsStart: false, IsWomb: false });
++        if (node is null) return;   // no client tables in this checkout
++        var state = new BreachGenesisTree.SavedTreeState { Allocated = [node.GraphId] };
++        Assert.Equal(node.Stats[0].Value, BreachGenesisTree.CollectSubTreeStats(state, node.SubTree)[node.Stats[0].StatKey]);
++        BreachGenesisTree.NodeStatsHook = n => n.GraphId == node.GraphId ? [(node.Stats[0].StatKey, 12345)] : null;
++        try { Assert.Equal(12345, BreachGenesisTree.CollectSubTreeStats(state, node.SubTree)[node.Stats[0].StatKey]); }
++        finally { BreachGenesisTree.NodeStatsHook = null; }
++        Assert.Equal(node.Stats[0].Value, BreachGenesisTree.CollectSubTreeStats(state, node.SubTree)[node.Stats[0].StatKey]);
++    }
++}

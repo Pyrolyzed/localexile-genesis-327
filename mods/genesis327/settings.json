@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "settings": {
+    "revertNodes": {
+      "type": "bool", "default": true,
+      "label": "3.27 node values",
+      "description": "Give the 52 Genesis Tree nodes that 3.28 and 3.29 changed their 3.27 stats when a Wombgift grows (modifier chances 1000% instead of 300%, additional item 50% instead of 25%, Modifier Tier Rating up to 50, +1 Item Level, ...). The tree's node text in the client still shows the current values."
+    },
+    "equipmentPoints": {
+      "type": "integer", "default": 20, "min": 0, "max": 39,
+      "label": "Equipment points",
+      "description": "Genesis Tree points the Equipment sub-tree earns in all (3.29: 16; 3.28: 20; 39 allocates every node). 3.27 gave at least 20; its exact number is not published."
+    },
+    "currencyPoints": {
+      "type": "integer", "default": 7, "min": 0, "max": 11,
+      "label": "Currency points",
+      "description": "Points the Currency sub-tree earns in all (3.29 and 3.28: 7; 11 allocates every node). 3.27 gave at least 7; its exact number is not published."
+    },
+    "uniquePoints": {
+      "type": "integer", "default": 13, "min": 0, "max": 40,
+      "label": "Unique points",
+      "description": "Points the Unique sub-tree earns in all (3.29 and 3.28: 13; 40 allocates every node). 3.27 gave at least 13; its exact number is not published."
+    },
+    "miscPoints": {
+      "type": "integer", "default": 3, "min": 0, "max": 8,
+      "label": "Misc points",
+      "description": "Points the Mysterious (Misc) sub-tree earns in all (3.29 and 3.28: 3; 8 allocates every node). 3.27 gave at least 3; its exact number is not published."
+    }
+  }
+}

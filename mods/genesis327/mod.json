@@ -1,0 +1,12 @@
+{
+  "id": "genesis327",
+  "name": "Genesis Tree 3.27",
+  "description": "Puts the Genesis Tree's 52 nerfed nodes back to their 3.27 (Keepers of the Flame) values and raises each sub-tree's passive points. Needs LocalExile's Breach module with the Genesis Tree hooks (core-patch/).",
+  "author": "Pyrolyzed",
+  "version": "1.0.0",
+  "compatibleClientVersions": ["0.7.3-beta"],
+  "kind": "feature",
+  "depends": ["Game", "Breach"],
+  "leagues": "all",
+  "enabled": true
+}
