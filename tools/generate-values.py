@@ -1,4 +1,5 @@
-"""Writes mods/genesis327/Server/Genesis327Values.cs: the 3.27.0.10 stats of every Genesis Tree node whose stats differ
+"""Writes mods/genesis327/Server/Genesis327Values.cs (the server's) and data/genesis-3.27-client.json (the client
+table's, for tools/GenesisClientTable): the 3.27.0.10 stats of every Genesis Tree node whose stats differ
 in 3.29.3.6, from RePoE's BrequelTree.json exports (data/), with LocalExile's Stat constant names (Stat.g.cs).
 
     python tools/generate-values.py <LocalExile checkout>/src/GameServer.Gateway/Data/Stat.g.cs
@@ -16,11 +17,12 @@ consts = {m[3]: m[1] for m in re.finditer(r'public const uint (\w+) = (\d+); // 
 
 TRANSLATE = {'brequel_equipment_fruit_item_level_+': ('brequel_equipment_fruit_additional_item_level_%', 100)}
 
-lines, skipped = [], []
+lines, skipped, client = [], [], {}
 for h, n in sorted(old.items(), key=lambda kv: kv[1]['id']):
     m = new.get(h)
     if m is None or m['id'] != n['id'] or n['stats'] == m['stats']:
         continue
+    client[n['id']] = [[k, v] for k, v in n['stats'].items()]
     stats = {}
     for stat, value in n['stats'].items():
         if stat in TRANSLATE:
@@ -42,5 +44,6 @@ out.write_text(
     '    public static readonly IReadOnlyDictionary<string, (uint StatKey, int Value)[]> Nodes =\n'
     '        new Dictionary<string, (uint StatKey, int Value)[]>(StringComparer.Ordinal)\n    {\n'
     + '\n'.join(lines) + '\n    };\n}\n', encoding='utf-8', newline='\n')
-print(f'{len(lines)} nodes written to {out}')
+json.dump(client, open(root / 'data/genesis-3.27-client.json', 'w', encoding='utf-8', newline='\n'), indent=1)
+print(f'{len(lines)} nodes written to {out} and data/genesis-3.27-client.json')
 for s in skipped: print('skipped (no such stat in this LocalExile):', s)

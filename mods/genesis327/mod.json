@@ -1,12 +1,25 @@
 {
   "id": "genesis327",
   "name": "Genesis Tree 3.27",
-  "description": "Puts the Genesis Tree's 52 nerfed nodes back to their 3.27 (Keepers of the Flame) values and raises each sub-tree's passive points. Needs LocalExile's Breach module with the Genesis Tree hooks (core-patch/).",
+  "description": "Puts the Genesis Tree's 52 nerfed nodes back to their 3.27 (Keepers of the Flame) values and raises each sub-tree's passive points. Needs LocalExile's Breach module with the Genesis Tree hooks (core-patch/). Its client half makes the tree's tooltips show the 3.27 values; build it first with tools/build-client-table.ps1.",
   "author": "Pyrolyzed",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "compatibleClientVersions": ["0.7.3-beta"],
   "kind": "feature",
   "depends": ["Game", "Breach"],
   "leagues": "all",
-  "enabled": true
+  "enabled": true,
+  "nativeClient": {
+    "required": false,
+    "sdkVersionRange": ">=1.6.0 <2.0.0",
+    "supportedBuilds": ["3.29.3d", "3.29.3c"],
+    "payloadDir": "client-assets",
+    "overlays": [],
+    "replaces": ["Data/PassiveSkills.datc64"],
+    "rawAccess": false,
+    "customOpcodes": [],
+    "gealBuiltins": [],
+    "customControls": [],
+    "contentRegistries": []
+  }
 }

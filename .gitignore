@@ -4,3 +4,5 @@ obj/
 *.dll
 *.pdb
 *.zip
+# Built from your own client by tools/build-client-table.ps1: game data, never committed.
+mods/genesis327/client-assets/
