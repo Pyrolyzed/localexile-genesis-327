@@ -92,3 +92,8 @@ unspent points until you respec.
 ```powershell
 python tools/generate-values.py <LocalExile checkout>\src\GameServer.Gateway\Data\Stat.g.cs
 ```
+
+## License
+
+Public domain, under the [Unlicense](LICENSE), except `core-patch/*.patch`: they change LocalExile's source, so they
+stay under LocalExile's GPL-2.0 license.
